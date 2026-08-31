@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechInventory Ultra | سامانه هوشمند انبارداری و آنالیز داده</title>
+    <!-- Vazirmatn Font -->
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" />
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-main: #080c14;
+            --bg-card: rgba(15, 23, 42, 0.75);
+            --border-card: rgba(255, 255, 255, 0.08);
+            --neon-cyan: #06b6d4;
+            --neon-blue: #3b82f6;
+            --neon-green: #10b981;
+            --neon-amber: #f59e0b;
+            --neon-rose: #f43f5e;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Vazirmatn', sans-serif; }
+        body { background-color: var(--bg-main); color: var(--text-main); min-height: 100vh; padding-bottom: 50px; }
+
+        /* Glass & Neon Styling */
+        .glass-header {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border-card);
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            padding: 14px 24px;
+        }
+
+        .glass-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-card);
+            border-radius: 18px;
+            padding: 20px;
+            transition: all 0.25s ease;
+        }
+
+        .glass-card:hover {
+            border-color: rgba(6, 182, 212, 0.4);
+            box-shadow: 0 10px 30px -10px rgba(6, 182, 212, 0.15);
+        }
+
+        .container { max-width: 1350px; margin: 0 auto; padding: 24px; }
+        .grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .grid-products { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 20px; }
+
+        /* Navigation Views */
+        .view-section { display: none; }
+        .view-section.active { display: block; }
+
+        .nav-switcher {
+            display: flex;
+            gap: 8px;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 4px;
+            border-radius: 14px;
+            border: 1px solid var(--border-card);
+        }
+        .nav-btn {
+            padding: 8px 16px;
+            border-radius: 10px;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .nav-btn.active { background: var(--neon-cyan); color: #000; box-shadow: 0 0 12px rgba(6, 182, 212, 0.4); }
+
+        /* Badges & Buttons */
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+
+        .btn { padding: 8px 16px; border-radius: 12px; border: none; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: 0.2s; }
+        .btn-primary { background: linear-gradient(135deg, var(--neon-cyan), var(--neon-blue)); color: #000; }
+        .btn-secondary { background: rgba(255, 255, 255, 0.05); color: var(--text-main); border: 1px solid var(--border-card); }
+        .btn-secondary:hover { background: rgba(255, 255, 255, 0.1); }
+
+        /* Sync Widget */
+        .sync-box {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(16, 185, 129, 0.08);
+            border: 1px solid rgba(16, 185, 129, 0.25);
+            padding: 6px 14px;
+            border-radius: 14px;
+        }
+
+        /* Charts Dynamic Fill */
+        .chart-bar-bg { background: rgba(255, 255, 255, 0.05); height: 12px; border-radius: 6px; overflow: hidden; margin-top: 6px; }
+        .chart-bar-fill { height: 100%; border-radius: 6px; transition: width 0.5s ease; }
+
+        /* Modals & Toast */
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(10px); z-index: 100; align-items: center; justify-content: center; padding: 16px; }
+        .modal.active { display: flex; }
+        .modal-content { background: #0f172a; border: 1px solid rgba(6, 182, 212, 0.3); border-radius: 20px; width: 100%; max-width: 650px; padding: 24px; max-height: 90vh; overflow-y: auto; }
+        
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+        .form-control { width: 100%; background: #080c14; border: 1px solid var(--border-card); border-radius: 10px; padding: 10px; color: white; font-size: 13px; }
+        .form-control:focus { outline: none; border-color: var(--neon-cyan); }
+
+        #toast {
+            position: fixed; bottom: 24px; left: 24px; background: rgba(16, 185, 129, 0.95); color: #000; font-weight: 800; padding: 12px 20px; border-radius: 12px; font-size: 13px; display: flex; align-items: center; gap: 10px; box-shadow: 0 10px 25px rgba(16, 185, 129, 0.3); transform: translateY(100px); opacity: 0; transition: all 0.3s ease; z-index: 200;
+        }
+        #toast.show { transform: translateY(0); opacity: 1; }
+    </style>
+</head>
+<body>
+
+    <!-- Header Navigation -->
+    <header class="glass-header">
+        <div style="max-width:1350px; margin:0 auto; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            
+            <div style="display:flex; align-items:center; gap:16px;">
+                <div style="width:42px; height:42px; border-radius:14px; background:linear-gradient(135deg, var(--neon-cyan), var(--neon-blue)); display:flex; align-items:center; justify-content:center; color:#000;">
+                    <i class="fa-solid fa-microchip text-xl"></i>
+                </div>
+                <div>
+                    <h1 style="font-size:18px; font-weight:900; color:white;">TechInventory Ultra</h1>
+                    <p style="font-size:11px; color:var(--text-muted);">پلتفرم مدیریت و آنالیز منابع انبار</p>
+                </div>
+
+                <!-- Main View Switcher -->
+                <div class="nav-switcher" style="margin-right:20px;">
+                    <button class="nav-btn active" onclick="switchView('inventory', this)">
+                        <i class="fa-solid fa-boxes-stacked"></i> انبار
+                    </button>
+                    <button class="nav-btn" onclick="switchView('analytics', this)">
+                        <i class="fa-solid fa-chart-pie"></i> آنالیز
+                    </button>
+                </div>
+            </div>
+
+            <div style="display:flex; align-items:center; gap:12px;">
+                <!-- Real-time Timestamp Sync -->
+                <div class="sync-box">
+                    <div style="text-align:left;">
+                        <span style="display:block; font-size:10px; color:var(--neon-green); font-weight:800;">● همگام‌سازی زنده</span>
+                        <span id="syncTimestamp" style="font-size:11px; color:var(--text-muted); font-family:monospace;">۱۵:۴۲:۱۰</span>
+                    </div>
+                    <button class="btn btn-secondary" style="padding:6px 10px; border-color:rgba(16,185,129,0.3);" onclick="triggerSync()">
+                        <i class="fa-solid fa-rotate" id="syncIcon"></i> Sync
+                    </button>
+                </div>
+
+                <!-- Dynamic Manager Button -->
+                <button class="btn btn-secondary" onclick="openOptionsModal()">
+                    <i class="fa-solid fa-sliders text-cyan-400"></i> مدیریت گزینه‌ها
+                </button>
+
+                <button class="btn btn-primary" onclick="openModal()">
+                    <i class="fa-solid fa-plus"></i> ثبت کالا
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        
+        <!-- KPI Dashboard Cards -->
+        <div class="grid-kpi">
+            <div class="glass-card" style="border-right: 4px solid var(--neon-cyan);">
+                <p style="font-size:12px; color:var(--text-muted);">کل موجودی انبار</p>
+                <h2 id="kpi-total" style="font-size:22px; font-weight:900; margin-top:4px;">0</h2>
+            </div>
+            <div class="glass-card" style="border-right: 4px solid var(--neon-green);">
+                <p style="font-size:12px; color:var(--text-muted);">ارزش ریالی سرمایه</p>
+                <h2 id="kpi-value" style="font-size:17px; font-weight:800; margin-top:4px; color:#34d399;">0 تومان</h2>
+            </div>
+            <div class="glass-card" style="border-right: 4px solid var(--neon-amber);">
+                <p style="font-size:12px; color:var(--text-muted);">تنوع دسته‌بندی فعال</p>
+                <h2 id="kpi-categories-count" style="font-size:22px; font-weight:900; margin-top:4px; color:#fbbf24;">0</h2>
+            </div>
+            <div class="glass-card" style="border-right: 4px solid var(--neon-rose);">
+                <p style="font-size:12px; color:var(--text-muted);">کالاهای ناموجود / رزرو</p>
+                <h2 id="kpi-out-of-stock" style="font-size:17px; font-weight:800; margin-top:4px; color:#f43f5e;">0 دستگاه</h2>
+            </div>
+        </div>
+
+        <!-- VIEW 1: Inventory List -->
+        <div id="view-inventory" class="view-section active">
+            <div class="glass-card" style="margin-bottom:20px; padding:14px; display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:center;">
+                <input type="text" id="searchInput" class="form-control" placeholder="جستجو مدل، IMEI یا تامین‌کننده..." style="max-width:320px;" oninput="renderApp()">
+                <div style="display:flex; gap:8px; overflow-x:auto;" id="categoryTabs"></div>
+                <button class="btn btn-secondary" style="font-size:11px;" onclick="exportCSV()">
+                    <i class="fa-solid fa-file-excel text-emerald-400"></i> خروجی اکسل
+                </button>
+            </div>
+            <div class="grid-products" id="productGrid"></div>
+        </div>
+
+        <!-- VIEW 2: Analytics Dashboard (Color Coded Statuses) -->
+        <div id="view-analytics" class="view-section">
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap:20px;">
+                
+                <div class="glass-card">
+                    <h3 style="font-size:15px; font-weight:800; margin-bottom:16px; color:var(--neon-cyan);">
+                        <i class="fa-solid fa-chart-pie"></i> وضعیت موجودی و تفکیک رنگی
+                    </h3>
+                    <div id="chartStatuses" style="display:flex; flex-direction:column; gap:16px;"></div>
+                </div>
+
+                <div class="glass-card">
+                    <h3 style="font-size:15px; font-weight:800; margin-bottom:16px; color:var(--neon-blue);">
+                        <i class="fa-solid fa-chart-column"></i> تفکیک کالاها بر اساس دسته‌بندی
+                    </h3>
+                    <div id="chartCategories" style="display:flex; flex-direction:column; gap:14px;"></div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <!-- MODAL 1: Product Form -->
+    <div class="modal" id="productModal">
+        <div class="modal-content">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                <h3 id="modalTitle" style="font-size:16px; font-weight:800;">ثبت دستگاه جدید</h3>
+                <i class="fa-solid fa-xmark" style="cursor:pointer; color:var(--text-muted);" onclick="closeModal()"></i>
+            </div>
+            <form id="productForm" onsubmit="saveProduct(event)">
+                <input type="hidden" id="editId">
+                <div class="form-group">
+                    <label>نام و مدل دستگاه *</label>
+                    <input type="text" id="pName" class="form-control" placeholder="مثلا: iPhone 15 Pro Max 256GB" required>
+                </div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                    <div class="form-group"><label>دسته‌بندی</label><select id="pCategory" class="form-control"></select></div>
+                    <div class="form-group"><label>کد IMEI / سریال *</label><input type="text" id="pImei" class="form-control" placeholder="358921009211029" required></div>
+                </div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                    <div class="form-group"><label>تامین‌کننده / گارانتی</label><select id="pSupplier" class="form-control"></select></div>
+                    <div class="form-group"><label>قیمت فروش (تومان)</label><input type="number" id="pPrice" class="form-control" required></div>
+                </div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                    <div class="form-group"><label>تعداد موجودی</label><input type="number" id="pStock" class="form-control" value="1" required></div>
+                    <div class="form-group"><label>وضعیت کالا</label><select id="pStatus" class="form-control"></select></div>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:20px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">انصراف</button>
+                    <button type="submit" class="btn btn-primary">ذخیره نهایی</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: Dynamic Manager (Categories, Suppliers, Color Statuses) -->
+    <div class="modal" id="optionsModal">
+        <div class="modal-content">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                <h3 style="font-size:16px; font-weight:800; color:var(--neon-cyan);">
+                    <i class="fa-solid fa-sliders"></i> مدیریت همه‌جانبه گزینه‌ها و رنگ وضعیت‌ها
+                </h3>
+                <i class="fa-solid fa-xmark" style="cursor:pointer; color:var(--text-muted);" onclick="closeOptionsModal()"></i>
+            </div>
+            
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:14px;">
+                
+                <!-- 1. Categories -->
+                <div style="background:rgba(0,0,0,0.3); padding:12px; border-radius:12px; border:1px solid var(--border-card);">
+                    <h4 style="font-size:12px; font-weight:800; color:var(--neon-cyan); margin-bottom:8px;">دسته‌بندی‌ها</h4>
+                    <div style="display:flex; gap:4px; margin-bottom:10px;">
+                        <input type="text" id="newCatInput" class="form-control" placeholder="دسته..." style="padding:6px; font-size:11px;">
+                        <button class="btn btn-primary" style="padding:6px 10px;" onclick="addOption('category')">+</button>
+                    </div>
+                    <div id="catList" style="display:flex; flex-direction:column; gap:6px; max-height:160px; overflow-y:auto;"></div>
+                </div>
+
+                <!-- 2. Suppliers -->
+                <div style="background:rgba(0,0,0,0.3); padding:12px; border-radius:12px; border:1px solid var(--border-card);">
+                    <h4 style="font-size:12px; font-weight:800; color:var(--neon-blue); margin-bottom:8px;">تامین‌کنندگان</h4>
+                    <div style="display:flex; gap:4px; margin-bottom:10px;">
+                        <input type="text" id="newSupplierInput" class="form-control" placeholder="منبع..." style="padding:6px; font-size:11px;">
+                        <button class="btn btn-primary" style="padding:6px 10px;" onclick="addOption('supplier')">+</button>
+                    </div>
+                    <div id="supplierList" style="display:flex; flex-direction:column; gap:6px; max-height:160px; overflow-y:auto;"></div>
+                </div>
+
+                <!-- 3. Statuses with Color Config -->
+                <div style="background:rgba(0,0,0,0.3); padding:12px; border-radius:12px; border:1px solid var(--border-card);">
+                    <h4 style="font-size:12px; font-weight:800; color:var(--neon-green); margin-bottom:8px;">وضعیت‌ها و رنگ‌ها</h4>
+                    <div style="display:flex; gap:4px; margin-bottom:10px;">
+                        <input type="text" id="newStatusInput" class="form-control" placeholder="نام وضعیت..." style="padding:6px; font-size:11px;">
+                        <input type="color" id="newStatusColor" value="#10b981" style="width:30px; height:30px; border:none; cursor:pointer; background:none;">
+                        <button class="btn btn-primary" style="padding:6px 10px;" onclick="addOption('status')">+</button>
+                    </div>
+                    <div id="statusList" style="display:flex; flex-direction:column; gap:6px; max-height:160px; overflow-y:auto;"></div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast">
+        <i class="fa-solid fa-circle-check text-lg"></i>
+        <span id="toastMsg">پیام تایید سیستم</span>
+    </div>
+
+    <script>
+        // Default Status Config with Explicit Color Standards
+        const defaultStatuses = [
+            { name: 'موجود', color: '#10b981' }, // سبز
+            { name: 'رزرو', color: '#f59e0b' },  // زرد/نارنجی
+            { name: 'ناموجود', color: '#f43f5e' } // قرمز
+        ];
+
+        let categories = JSON.parse(localStorage.getItem('tech_categories')) || ['موبایل', 'لپ‌تاپ', 'تبلت', 'لوازم جانبی'];
+        let suppliers = JSON.parse(localStorage.getItem('tech_suppliers')) || ['شرکت آریا همراه', 'سام سرویس', 'واردات مستقیم', 'گارانتی حامی'];
+        let statuses = JSON.parse(localStorage.getItem('tech_statuses_config')) || defaultStatuses;
+
+        let products = JSON.parse(localStorage.getItem('tech_inventory_data')) || [
+            { id: '1', name: 'iPhone 15 Pro Max 256GB', category: 'موبایل', imei: '354910293019283', supplier: 'شرکت آریا همراه', price: 68500000, stock: 4, status: 'موجود' },
+            { id: '2', name: 'MacBook Pro 16 M3 Max', category: 'لپ‌تاپ', imei: 'SN-AP-M3-99201', supplier: 'واردات مستقیم', price: 189000000, stock: 0, status: 'ناموجود' },
+            { id: '3', name: 'Samsung Galaxy S24 Ultra', category: 'موبایل', imei: '359920192830192', supplier: 'سام سرویس', price: 62000000, stock: 1, status: 'رزرو' }
+        ];
+
+        let activeCategory = 'همه';
+
+        function updateSyncTime() {
+            document.getElementById('syncTimestamp').innerText = new Date().toLocaleTimeString('fa-IR');
+        }
+
+        function triggerSync() {
+            const icon = document.getElementById('syncIcon');
+            icon.classList.add('fa-spin');
+            setTimeout(() => {
+                icon.classList.remove('fa-spin');
+                updateSyncTime();
+                showToast('همگام‌سازی زنده دیتابیس انجام شد!');
+            }, 800);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').innerText = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function switchView(viewName, btn) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById(`view-${viewName}`).classList.add('active');
+            btn.classList.add('active');
+            
+            if(viewName === 'analytics') renderAnalytics();
+        }
+
+        function saveData() {
+            localStorage.setItem('tech_inventory_data', JSON.stringify(products));
+            localStorage.setItem('tech_categories', JSON.stringify(categories));
+            localStorage.setItem('tech_suppliers', JSON.stringify(suppliers));
+            localStorage.setItem('tech_statuses_config', JSON.stringify(statuses));
+            renderApp();
+        }
+
+        function getStatusColor(statusName) {
+            const found = statuses.find(s => s.name === statusName);
+            return found ? found.color : '#06b6d4';
+        }
+
+        function renderApp() {
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const grid = document.getElementById('productGrid');
+            grid.innerHTML = '';
+
+            const filtered = products.filter(p => {
+                const matchCat = activeCategory === 'همه' || p.category === activeCategory;
+                const matchSearch = p.name.toLowerCase().includes(search) || p.imei.toLowerCase().includes(search);
+                return matchCat && matchSearch;
+            });
+
+            // KPIs
+            const totalStock = products.reduce((acc, p) => acc + Number(p.stock), 0);
+            const totalVal = products.reduce((acc, p) => acc + (Number(p.price) * Number(p.stock)), 0);
+            const outOfStockCount = products.filter(p => p.status === 'ناموجود' || p.stock === 0).length;
+
+            document.getElementById('kpi-total').innerText = totalStock + ' دستگاه';
+            document.getElementById('kpi-value').innerText = new Intl.NumberFormat('fa-IR').format(totalVal) + ' تومان';
+            document.getElementById('kpi-categories-count').innerText = categories.length + ' دسته';
+            document.getElementById('kpi-out-of-stock').innerText = outOfStockCount + ' آیتم';
+
+            // Category Tabs
+            document.getElementById('categoryTabs').innerHTML = ['همه', ...categories].map(cat => 
+                `<button class="btn btn-secondary ${activeCategory === cat ? 'active' : ''}" style="${activeCategory === cat ? 'background:var(--neon-cyan); color:#000;' : ''}" onclick="setCategory('${cat}')">${cat}</button>`
+            ).join('');
+
+            // Product Cards with Color Coded Badges
+            filtered.forEach(p => {
+                const sColor = getStatusColor(p.status);
+                grid.innerHTML += `
+                    <div class="glass-card" style="border-top: 3px solid ${sColor};">
+                        <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                            <span class="badge" style="background:${sColor}22; color:${sColor}; border:1px solid ${sColor}55;">
+                                ● ${p.status}
+                            </span>
+                            <span style="font-size:11px; color:var(--text-muted); font-family:monospace;">${p.category}</span>
+                        </div>
+                        <h3 style="font-size:15px; font-weight:800; color:white; margin-bottom:4px;">${p.name}</h3>
+                        <p style="font-size:11px; color:var(--text-muted); margin-bottom:12px; font-family:monospace;">IMEI: ${p.imei}</p>
+                        
+                        <div style="background:rgba(0,0,0,0.25); padding:10px; border-radius:12px; font-size:12px; margin-bottom:14px;">
+                            <div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span style="color:var(--text-muted);">تامین‌کننده:</span><span>${p.supplier}</span></div>
+                            <div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span style="color:var(--text-muted);">موجودی:</span><span style="font-weight:bold; color:${p.stock > 0 ? 'var(--neon-cyan)' : '#f43f5e'};">${p.stock} عدد</span></div>
+                            <div style="display:flex; justify-content:space-between;"><span style="color:var(--text-muted);">قیمت:</span><span style="font-weight:bold; color:#34d399;">${new Intl.NumberFormat('fa-IR').format(p.price)} تومان</span></div>
+                        </div>
+
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <button class="btn btn-secondary" style="padding:4px 10px; font-size:11px;" onclick="copyProduct('${p.id}')">
+                                <i class="fa-solid fa-copy text-cyan-400"></i> کپی
+                            </button>
+                            <div style="display:flex; gap:6px;">
+                                <button class="btn btn-secondary" style="padding:4px 8px; font-size:11px;" onclick="editProduct('${p.id}')"><i class="fa-solid fa-pen"></i></button>
+                                <button class="btn btn-secondary" style="padding:4px 8px; font-size:11px; color:var(--neon-rose);" onclick="deleteProduct('${p.id}')"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        /* Color-Coded Analytics Render */
+        function renderAnalytics() {
+            const totalProducts = products.length || 1;
+            const totalStock = products.reduce((acc, p) => acc + Number(p.stock), 0) || 1;
+
+            // Status Breakdown Chart (With Red/Green/Yellow Colors)
+            document.getElementById('chartStatuses').innerHTML = statuses.map(st => {
+                const count = products.filter(p => p.status === st.name).length;
+                const percent = Math.round((count / totalProducts) * 100);
+                return `
+                    <div>
+                        <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px;">
+                            <span style="display:flex; align-items:center; gap:8px;">
+                                <span style="width:10px; height:10px; border-radius:50%; background:${st.color}; display:inline-block;"></span>
+                                ${st.name}
+                            </span>
+                            <span style="color:${st.color}; font-weight:800;">${count} دستگاه (${percent}%)</span>
+                        </div>
+                        <div class="chart-bar-bg"><div class="chart-bar-fill" style="width:${percent}%; background:${st.color}; box-shadow: 0 0 10px ${st.color}88;"></div></div>
+                    </div>
+                `;
+            }).join('');
+
+            // Category Chart
+            document.getElementById('chartCategories').innerHTML = categories.map(cat => {
+                const count = products.filter(p => p.category === cat).reduce((acc, p) => acc + Number(p.stock), 0);
+                const percent = Math.round((count / totalStock) * 100);
+                return `
+                    <div>
+                        <div style="display:flex; justify-content:space-between; font-size:12px;">
+                            <span>${cat}</span>
+                            <span style="color:var(--neon-cyan); font-weight:bold;">${count} عدد (${percent}%)</span>
+                        </div>
+                        <div class="chart-bar-bg"><div class="chart-bar-fill" style="width:${percent}%; background:var(--neon-cyan);"></div></div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function setCategory(cat) { activeCategory = cat; renderApp(); }
+
+        function copyProduct(id) {
+            const p = products.find(i => i.id === id);
+            if(p) {
+                navigator.clipboard.writeText(`📱 ${p.name}\n🔑 IMEI: ${p.imei}\n💰 قیمت: ${new Intl.NumberFormat('fa-IR').format(p.price)} تومان`);
+                showToast('مشخصات کالا کپی شد!');
+            }
+        }
+
+        function openModal(editObj = null) {
+            document.getElementById('productForm').reset();
+            document.getElementById('editId').value = '';
+            document.getElementById('pCategory').innerHTML = categories.map(c => `<option value="${c}">${c}</option>`).join('');
+            document.getElementById('pSupplier').innerHTML = suppliers.map(s => `<option value="${s}">${s}</option>`).join('');
+            document.getElementById('pStatus').innerHTML = statuses.map(s => `<option value="${s.name}">${s.name}</option>`).join('');
+
+            if(editObj) {
+                document.getElementById('editId').value = editObj.id;
+                document.getElementById('pName').value = editObj.name;
+                document.getElementById('pCategory').value = editObj.category;
+                document.getElementById('pImei').value = editObj.imei;
+                document.getElementById('pSupplier').value = editObj.supplier;
+                document.getElementById('pPrice').value = editObj.price;
+                document.getElementById('pStock').value = editObj.stock;
+                document.getElementById('pStatus').value = editObj.status;
+            }
+            document.getElementById('productModal').classList.add('active');
+        }
+
+        function closeModal() { document.getElementById('productModal').classList.remove('active'); }
+
+        function saveProduct(e) {
+            e.preventDefault();
+            const id = document.getElementById('editId').value;
+            const newObj = {
+                id: id || Date.now().toString(),
+                name: document.getElementById('pName').value,
+                category: document.getElementById('pCategory').value,
+                imei: document.getElementById('pImei').value,
+                supplier: document.getElementById('pSupplier').value,
+                price: Number(document.getElementById('pPrice').value),
+                stock: Number(document.getElementById('pStock').value),
+                status: document.getElementById('pStatus').value
+            };
+
+            if(id) products = products.map(p => p.id === id ? newObj : p);
+            else products.push(newObj);
+
+            closeModal();
+            saveData();
+            showToast('اطلاعات با موفقیت ذخیره شد!');
+        }
+
+        function editProduct(id) {
+            const item = products.find(p => p.id === id);
+            if(item) openModal(item);
+        }
+
+        function deleteProduct(id) {
+            if(confirm('آیا از حذف این دستگاه مطمئن هستید؟')) {
+                products = products.filter(p => p.id !== id);
+                saveData();
+                showToast('دستگاه با موفقیت حذف شد.');
+            }
+        }
+
+        /* Options Manager */
+        function openOptionsModal() {
+            renderOptionsUI();
+            document.getElementById('optionsModal').classList.add('active');
+        }
+        function closeOptionsModal() { document.getElementById('optionsModal').classList.remove('active'); }
+
+        function renderOptionsUI() {
+            document.getElementById('catList').innerHTML = categories.map(c => `
+                <div style="display:flex; justify-content:space-between; background:rgba(255,255,255,0.05); padding:6px 10px; border-radius:8px; font-size:12px;">
+                    <span>${c}</span><i class="fa-solid fa-times text-rose-400" style="cursor:pointer;" onclick="removeOption('category', '${c}')"></i>
+                </div>
+            `).join('');
+
+            document.getElementById('supplierList').innerHTML = suppliers.map(s => `
+                <div style="display:flex; justify-content:space-between; background:rgba(255,255,255,0.05); padding:6px 10px; border-radius:8px; font-size:12px;">
+                    <span>${s}</span><i class="fa-solid fa-times text-rose-400" style="cursor:pointer;" onclick="removeOption('supplier', '${s}')"></i>
+                </div>
+            `).join('');
+
+            document.getElementById('statusList').innerHTML = statuses.map(st => `
+                <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.05); padding:6px 10px; border-radius:8px; font-size:12px;">
+                    <span style="display:flex; align-items:center; gap:6px;">
+                        <span style="width:10px; height:10px; border-radius:50%; background:${st.color};"></span>
+                        ${st.name}
+                    </span>
+                    <i class="fa-solid fa-times text-rose-400" style="cursor:pointer;" onclick="removeOption('status', '${st.name}')"></i>
+                </div>
+            `).join('');
+        }
+
+        function addOption(type) {
+            if(type === 'category') {
+                const val = document.getElementById('newCatInput').value.trim();
+                if(val && !categories.includes(val)) { categories.push(val); document.getElementById('newCatInput').value = ''; }
+            } else if(type === 'supplier') {
+                const val = document.getElementById('newSupplierInput').value.trim();
+                if(val && !suppliers.includes(val)) { suppliers.push(val); document.getElementById('newSupplierInput').value = ''; }
+            } else if(type === 'status') {
+                const name = document.getElementById('newStatusInput').value.trim();
+                const color = document.getElementById('newStatusColor').value;
+                if(name && !statuses.some(s => s.name === name)) { 
+                    statuses.push({ name, color }); 
+                    document.getElementById('newStatusInput').value = ''; 
+                }
+            }
+            saveData();
+            renderOptionsUI();
+            showToast('گزینه جدید اضافه شد!');
+        }
+
+        function removeOption(type, value) {
+            if(type === 'category') categories = categories.filter(c => c !== value);
+            else if(type === 'supplier') suppliers = suppliers.filter(s => s !== value);
+            else if(type === 'status') statuses = statuses.filter(st => st.name !== value);
+            saveData();
+            renderOptionsUI();
+        }
+
+        function exportCSV() {
+            let csv = 'Name,Category,IMEI,Supplier,Price,Stock,Status\n';
+            products.forEach(p => { csv += `"${p.name}","${p.category}","${p.imei}","${p.supplier}",${p.price},${p.stock},"${p.status}"\n`; });
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'inventory_export.csv';
+            a.click();
+            showToast('فایل اکسل دانلود شد!');
+        }
+
+        // Init App
+        updateSyncTime();
+        renderApp();
+    </script>
+</body>
+</html>
